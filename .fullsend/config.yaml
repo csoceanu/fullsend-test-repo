@@ -3,7 +3,7 @@
 tracker:
     jira:
         base_url: https://redhat.atlassian.net
-        project: TSTAPP
+        project: FSENDAI
         allowed_targets: {}
         poll:
             enabled: true
