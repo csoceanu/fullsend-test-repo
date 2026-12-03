@@ -12,4 +12,5 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Record heartbeat
-        run: echo "Scheduled run: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+        run: |
+          echo "Scheduled run: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
