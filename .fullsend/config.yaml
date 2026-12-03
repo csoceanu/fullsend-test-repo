@@ -13,8 +13,6 @@ agents:
             - jira
         target:
             - native
-allowed_remote_resources:
-    - https://raw.githubusercontent.com/fullsend-ai/agents/
 inference:
     project: team-adlc-on-fullsend
     wif_provider: projects/365777540927/locations/global/workloadIdentityPools/fullsend-inference/providers/gh-csoceanu-fullsend-test-repo
@@ -31,7 +29,6 @@ entity_sources:
     jira:
         connection: jira
         projects:
-            - FSENDAI
             - TSTAPP
         query: statusCategory != Done AND labels = "carmel-fullsend-test" ORDER BY updated DESC
         discovery: true
