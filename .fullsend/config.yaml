@@ -32,6 +32,7 @@ entity_sources:
         connection: jira
         projects:
             - FSENDAI
+            - TSTAPP
         query: statusCategory != Done AND labels = "carmel-fullsend-test" ORDER BY updated DESC
         discovery: true
 artifacts:
