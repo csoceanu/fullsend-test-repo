@@ -36,7 +36,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-    uses: fullsend-ai/fullsend/.github/workflows/reusable-poll-jira.yml@ad41a652de6f741aec4e4c5593df52674deae66d
+    uses: fullsend-ai/fullsend/.github/workflows/reusable-poll-jira.yml@9ea54c62a66f89fbcfcd9a36ac38332a97fd2bdd
     with:
       runner_image: ubuntu-24.04
       timeout_minutes: 15
@@ -54,7 +54,7 @@ jobs:
       issues: write
       packages: read
       pull-requests: write
-    uses: fullsend-ai/fullsend/.github/workflows/reusable-dispatch.yml@ad41a652de6f741aec4e4c5593df52674deae66d
+    uses: fullsend-ai/fullsend/.github/workflows/reusable-dispatch.yml@9ea54c62a66f89fbcfcd9a36ac38332a97fd2bdd
     with:
       matrix: ${{ needs.poll.outputs.matrix }}
       mint_url: ${{ vars.FULLSEND_MINT_URL }}

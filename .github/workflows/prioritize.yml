@@ -36,7 +36,7 @@ concurrency:
 
 jobs:
   prioritize:
-    uses: fullsend-ai/fullsend/.github/workflows/reusable-prioritize.yml@ad41a652de6f741aec4e4c5593df52674deae66d
+    uses: fullsend-ai/fullsend/.github/workflows/reusable-prioritize.yml@9ea54c62a66f89fbcfcd9a36ac38332a97fd2bdd
     with:
       event_type: ${{ inputs.event_type }}
       source_repo: ${{ inputs.source_repo }}
