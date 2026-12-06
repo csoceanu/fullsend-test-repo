@@ -8,6 +8,13 @@ tracker:
         poll:
             enabled: true
             query: statusCategory != Done AND labels = "carmel-fullsend-test" ORDER BY updated DESC
+agents:
+    - name: code
+      source: https://raw.githubusercontent.com/fullsend-ai/agents/40ba7f42a7acf352aff9e09a838e4908f96c94ee/harness/code.yaml#sha256=0b488728f97a2f2d687374156be34e84ed4b182b7366b482037ed770a5da2102
+    - name: triage
+      source: https://raw.githubusercontent.com/fullsend-ai/agents/40ba7f42a7acf352aff9e09a838e4908f96c94ee/harness/triage.yaml#sha256=ba7c2d5949fe4e0f94e9b0120c847ef06cef7e9d632689371bf081c2506552e8
+allowed_remote_resources:
+    - https://raw.githubusercontent.com/fullsend-ai/agents/
 inference:
     project: team-adlc-on-fullsend
     wif_provider: projects/365777540927/locations/global/workloadIdentityPools/fullsend-inference/providers/gh-csoceanu-fullsend-test-repo
