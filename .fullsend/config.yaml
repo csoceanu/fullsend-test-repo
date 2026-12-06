@@ -4,12 +4,14 @@ agents:
     - name: code
       entities:
         source:
+            - native
             - jira
         target:
             - native
     - name: triage
       entities:
         source:
+            - native
             - jira
         target:
             - native
