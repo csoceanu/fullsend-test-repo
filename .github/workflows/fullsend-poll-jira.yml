@@ -1,5 +1,6 @@
 # This file is managed by fullsend. Do not edit it directly.
-# Upstream: https://github.com/fullsend-ai/fullsend/blob/main/internal/scaffold/fullsend-repo/templates/jira-poll-per-repo.yaml
+# Upstream: https://github.com/fullsend-ai/fullsend/blob/main/internal/scaffold/fullsend-repo/templates/jira-poll-direct-per-repo.yaml
+# LIVE CHECK for fullsend-ai/fullsend#9746: temporary, restored after the check.
 ---
 # fullsend-component: jira-poll
 # fullsend Jira poll caller (per-repo installation mode)
@@ -8,45 +9,84 @@
 # Jira site, project and query come from .fullsend/config.yaml, never from
 # this workflow.
 #
-# This caller owns only the schedule. reusable-poll-jira.yml runs the poll and
-# returns the dispatch matrix, which the dispatch job hands to
-# reusable-dispatch.yml. Both are pinned to the same ref, so the poll and the
-# agents it dispatches always run one Fullsend version (ADR 62).
+# This caller owns only the schedule. In a scheduled run, the poll job calls
+# reusable-poll-jira.yml, which sends each dispatch record back to this
+# workflow as a workflow_dispatch event with the record and its signature as
+# inputs (#9746). In the run each record starts, the check job checks the
+# signature and returns the record as a one-record matrix, which the dispatch
+# job hands to reusable-dispatch.yml. Both are pinned to the same ref, so each
+# run uses one Fullsend version (ADR 62). A record's run reads this file as it
+# is on the branch when the run starts, so after an upgrade it can use a later
+# version than the poll that sent the record.
 #
 # Security: Jira credentials reach the poll job and are passed to the agent
 # workflow only for Jira-originated status writes. They are never put in the
 # runner-secret bundle. The jira authorization list secrets, rendered only when
 # config.yaml reads them with groups_from or accounts_from, reach the poll job
-# alone.
+# alone. FULLSEND_DISPATCH_SECRET, which signs and checks the records, reaches
+# the poll and check jobs alone.
 #
-# Concurrency: overlapping poll cycles queue rather than cancel each other.
+# Concurrency: a new poll cycle waits for the running one instead of
+# cancelling it. GitHub keeps only the newest waiting run. A record run skips
+# the poll job and is outside that group, so it never displaces a waiting
+# cycle or another record run.
 name: fullsend Jira poll
 
 on:
   schedule:
     - cron: "*/5 * * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      record:
+        description: A dispatch record that the poll job sent. Leave it empty to run a poll cycle.
+        type: string
+        required: false
+        default: ""
+      signature:
+        description: The signature sent with the record.
+        type: string
+        required: false
+        default: ""
 
 permissions: {}
 
 jobs:
   poll:
+    if: ${{ inputs.record == '' }}
     concurrency:
-      group: ${{ github.workflow }}-poll
+      # A record run skips this job and gets a group of its own, so the
+      # skipped job can never take the place of a waiting cycle.
+      group: ${{ github.workflow }}-${{ inputs.record == '' && 'poll' || github.run_id }}
       cancel-in-progress: false
     permissions:
+      actions: write
       contents: read
-    uses: fullsend-ai/fullsend/.github/workflows/reusable-poll-jira.yml@605dbee1842455ccdb7db280aea00f495e310783
+    uses: dhshah13/fullsend/.github/workflows/reusable-poll-jira.yml@7287b5e0b803cdf0ff15e78a5c0df05f4a76aa91
     with:
       runner_image: ubuntu-24.04
       timeout_minutes: 15
+      direct_dispatch: true
     secrets:
+      FULLSEND_DISPATCH_SECRET: ${{ secrets.FULLSEND_DISPATCH_SECRET }}
       FULLSEND_JIRA_TOKEN: ${{ secrets.FULLSEND_JIRA_TOKEN }}
       FULLSEND_JIRA_EMAIL: ${{ secrets.FULLSEND_JIRA_EMAIL }}
 
+  check:
+    if: ${{ inputs.record != '' }}
+    permissions:
+      contents: read
+    uses: dhshah13/fullsend/.github/workflows/reusable-poll-jira.yml@7287b5e0b803cdf0ff15e78a5c0df05f4a76aa91
+    with:
+      runner_image: ubuntu-24.04
+      timeout_minutes: 15
+      record: ${{ inputs.record }}
+      signature: ${{ inputs.signature }}
+    secrets:
+      FULLSEND_DISPATCH_SECRET: ${{ secrets.FULLSEND_DISPATCH_SECRET }}
+
   dispatch:
-    needs: poll
-    if: ${{ needs.poll.outputs.matrix != '' && fromJSON(needs.poll.outputs.matrix).include[0] != null }}
+    needs: check
+    if: ${{ needs.check.outputs.matrix != '' && fromJSON(needs.check.outputs.matrix).include[0] != null }}
     permissions:
       actions: write
       id-token: write
@@ -54,9 +94,9 @@ jobs:
       issues: write
       packages: read
       pull-requests: write
-    uses: fullsend-ai/fullsend/.github/workflows/reusable-dispatch.yml@605dbee1842455ccdb7db280aea00f495e310783
+    uses: fullsend-ai/fullsend/.github/workflows/reusable-dispatch.yml@10bf9cc7b979684180b211f151b15dd101065ab6
     with:
-      matrix: ${{ needs.poll.outputs.matrix }}
+      matrix: ${{ needs.check.outputs.matrix }}
       mint_url: ${{ vars.FULLSEND_MINT_URL }}
       gcp_region: ${{ vars.FULLSEND_GCP_REGION }}
       project_number: ${{ vars.FULLSEND_PROJECT_NUMBER }}
