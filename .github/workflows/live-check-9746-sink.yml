@@ -1,0 +1,25 @@
+# LIVE CHECK for fullsend-ai/fullsend#9746: temporary, removed after the check.
+# Target of the size and burst dispatches. It declares the same inputs as the
+# direct poll caller, so GitHub checks the same inputs, and its job never runs.
+name: live-check-9746 sink
+
+on:
+  workflow_dispatch:
+    inputs:
+      record:
+        type: string
+        required: false
+        default: ""
+      signature:
+        type: string
+        required: false
+        default: ""
+
+permissions: {}
+
+jobs:
+  noop:
+    if: ${{ inputs.record == 'never-matches-a-test-input' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - run: "true"
