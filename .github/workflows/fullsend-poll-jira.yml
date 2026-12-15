@@ -19,7 +19,8 @@
 # config.yaml reads them with groups_from or accounts_from, reach the poll job
 # alone.
 #
-# Concurrency: overlapping poll cycles queue rather than cancel each other.
+# Concurrency: a new poll cycle waits for the running one instead of
+# cancelling it. GitHub keeps only the newest waiting run.
 name: fullsend Jira poll
 
 on:
@@ -36,7 +37,7 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: read
-    uses: fullsend-ai/fullsend/.github/workflows/reusable-poll-jira.yml@605dbee1842455ccdb7db280aea00f495e310783
+    uses: fullsend-ai/fullsend/.github/workflows/reusable-poll-jira.yml@df5eaf00354757f70ffc7684380d8859a19ab693
     with:
       runner_image: ubuntu-24.04
       timeout_minutes: 15
@@ -54,7 +55,7 @@ jobs:
       issues: write
       packages: read
       pull-requests: write
-    uses: fullsend-ai/fullsend/.github/workflows/reusable-dispatch.yml@605dbee1842455ccdb7db280aea00f495e310783
+    uses: fullsend-ai/fullsend/.github/workflows/reusable-dispatch.yml@df5eaf00354757f70ffc7684380d8859a19ab693
     with:
       matrix: ${{ needs.poll.outputs.matrix }}
       mint_url: ${{ vars.FULLSEND_MINT_URL }}
