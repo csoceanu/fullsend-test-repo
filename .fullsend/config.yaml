@@ -17,6 +17,7 @@ connections:
         allowed_targets:
             projects:
                 - TSTAPP
+                - FSENDAI
 entity_sources:
     jira:
         projects:
