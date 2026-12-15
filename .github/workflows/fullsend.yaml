@@ -73,7 +73,7 @@ jobs:
       issues: write
       packages: read
       pull-requests: write
-    uses: fullsend-ai/fullsend/.github/workflows/reusable-dispatch.yml@605dbee1842455ccdb7db280aea00f495e310783
+    uses: fullsend-ai/fullsend/.github/workflows/reusable-dispatch.yml@df5eaf00354757f70ffc7684380d8859a19ab693
     with:
       event_action: ${{ github.event.action }}
       mint_url: ${{ vars.FULLSEND_MINT_URL }}
