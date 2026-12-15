@@ -1,0 +1,83 @@
+# Temporary live-check caller for fullsend-ai/fullsend#10430.
+# Install as .github/workflows/fullsend-jira-live-check-10430.yml.
+# An empty record starts a poll. The poll dispatches signed records back here.
+# All jobs use the exact #10430 commit published on the upstream staging ref.
+# Remove this file after the live check.
+name: fullsend Jira live check 10430
+
+on:
+  workflow_dispatch:
+    inputs:
+      record:
+        description: A dispatch record that the poll job sent. Leave it empty to run a poll cycle.
+        type: string
+        required: false
+        default: ""
+      signature:
+        description: The signature sent with the record.
+        type: string
+        required: false
+        default: ""
+
+permissions: {}
+
+jobs:
+  poll:
+    if: ${{ inputs.record == '' }}
+    concurrency:
+      # A record run skips this job and gets a group of its own, so the
+      # skipped job can never take the place of a waiting cycle.
+      group: ${{ github.workflow }}-${{ inputs.record == '' && 'poll' || github.run_id }}
+      cancel-in-progress: false
+    permissions:
+      actions: write
+      contents: read
+    uses: fullsend-ai/fullsend/.github/workflows/reusable-poll-jira-direct.yml@5180b9eed6c1f959a5bff8ceb28b422a5074ff62
+    with:
+      runner_image: ubuntu-24.04
+      timeout_minutes: 15
+    secrets:
+      FULLSEND_DISPATCH_SECRET: ${{ secrets.FULLSEND_DISPATCH_SECRET }}
+      FULLSEND_JIRA_TOKEN: ${{ secrets.FULLSEND_JIRA_TOKEN }}
+      FULLSEND_JIRA_EMAIL: ${{ secrets.FULLSEND_JIRA_EMAIL }}
+
+  check:
+    if: ${{ inputs.record != '' }}
+    permissions:
+      contents: read
+    uses: fullsend-ai/fullsend/.github/workflows/reusable-poll-jira.yml@5180b9eed6c1f959a5bff8ceb28b422a5074ff62
+    with:
+      runner_image: ubuntu-24.04
+      timeout_minutes: 15
+      record: ${{ inputs.record }}
+      signature: ${{ inputs.signature }}
+    secrets:
+      FULLSEND_DISPATCH_SECRET: ${{ secrets.FULLSEND_DISPATCH_SECRET }}
+
+  dispatch:
+    needs: check
+    if: ${{ needs.check.outputs.matrix != '' && fromJSON(needs.check.outputs.matrix).include[0] != null }}
+    permissions:
+      actions: write
+      id-token: write
+      contents: write
+      issues: write
+      packages: read
+      pull-requests: write
+    uses: fullsend-ai/fullsend/.github/workflows/reusable-dispatch.yml@5180b9eed6c1f959a5bff8ceb28b422a5074ff62
+    with:
+      matrix: ${{ needs.check.outputs.matrix }}
+      mint_url: ${{ vars.FULLSEND_MINT_URL }}
+      gcp_region: ${{ vars.FULLSEND_GCP_REGION }}
+      project_number: ${{ vars.FULLSEND_PROJECT_NUMBER }}
+      runner_image: ubuntu-24.04
+    secrets:
+      FULLSEND_GCP_WIF_PROVIDER: ${{ secrets.FULLSEND_GCP_WIF_PROVIDER }}
+      FULLSEND_GCP_PROJECT_ID: ${{ secrets.FULLSEND_GCP_PROJECT_ID }}
+      FULLSEND_OPENAI_API_KEY: ${{ secrets.FULLSEND_OPENAI_API_KEY }}
+      FULLSEND_INFERENCE_GATEWAY_API_KEY: ${{ secrets.FULLSEND_INFERENCE_GATEWAY_API_KEY }}
+      OTEL_EXPORTER_OTLP_TRACES_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_TRACES_HEADERS }}
+      OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
+      FULLSEND_JIRA_TOKEN: ${{ secrets.FULLSEND_JIRA_TOKEN }}
+      FULLSEND_JIRA_EMAIL: ${{ secrets.FULLSEND_JIRA_EMAIL }}
+      FULLSEND_GITHUB_RUNNER_SECRETS: ${{ secrets.FULLSEND_GITHUB_RUNNER_SECRETS }}
