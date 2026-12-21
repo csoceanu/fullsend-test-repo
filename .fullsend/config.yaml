@@ -20,7 +20,7 @@ allowed_remote_resources:
 inference:
     project: team-adlc-on-fullsend
     region: global
-    wif_provider: projects/365777540927/locations/global/workloadIdentityPools/github/providers/gh-csoceanu-fullsend-test-repo
+    wif_provider: projects/365777540927/locations/global/workloadIdentityPools/fullsend-inference/providers/gh-csoceanu-fullsend-test-repo
 connections:
     jira:
         kind: jira
